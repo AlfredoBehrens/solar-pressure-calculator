@@ -1,111 +1,336 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Solar Pressure Model Calculator</title>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solar Pressure Model Calculator</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 2rem; max-width: 800px; margin: 0 auto; background: #f9f8f7; }
-    .container { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    input { width: 100%; padding: 8px; font-size: 14px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
-    table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; }
-    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; font-size: 13px; }
-    th { font-weight: 600; background: #f5f5f5; }
-    .hit { color: #185FA5; font-weight: 600; }
-    .miss { color: #A32D2D; font-weight: 600; }
-    .score { font-size: 24px; font-weight: 600; color: #185FA5; margin: 1.5rem 0; }
-    .param-group { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 2rem;
+      max-width: 800px;
+      margin: 0 auto;
+      background: #f9f8f7;
+    }
+    .container {
+      background: white;
+      padding: 2rem;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    h2 {
+      margin: 0 0 0.5rem 0;
+      font-size: 18px;
+    }
+    .intro {
+      margin-bottom: 2rem;
+      color: #666;
+      font-size: 14px;
+    }
+    .param-group {
+      background: #f5f5f5;
+      padding: 1.25rem;
+      border-radius: 6px;
+      margin-bottom: 1.5rem;
+    }
+    .param-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 0.75rem;
+      display: block;
+    }
+    .param-input {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    input[type="range"] {
+      flex: 1;
+    }
+    .param-value {
+      font-size: 14px;
+      font-weight: 600;
+      min-width: 40px;
+      text-align: right;
+    }
+    .score-box {
+      background: #E6F1FB;
+      border: 1px solid #B5D4F4;
+      padding: 1.5rem;
+      border-radius: 6px;
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+    .score-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #185FA5;
+      margin-bottom: 0.5rem;
+    }
+    .score-number {
+      font-size: 32px;
+      font-weight: 600;
+      color: #185FA5;
+      margin-bottom: 0.75rem;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: rgba(24, 95, 165, 0.15);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #185FA5;
+      border-radius: 3px;
+      transition: width 0.2s;
+    }
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+    .result-card {
+      padding: 1rem;
+      border-radius: 6px;
+      text-align: center;
+    }
+    .result-card.hit {
+      background: #E6F1FB;
+      border: 1px solid #B5D4F4;
+    }
+    .result-card.miss {
+      background: #FCEBEB;
+      border: 1px solid #F7C1C1;
+    }
+    .result-name {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 0.5rem;
+    }
+    .result-type {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    .result-target {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 0.75rem;
+    }
+    .result-value {
+      font-size: 18px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 0.75rem;
+    }
+    .result-status {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .status-hit {
+      background: #185FA5;
+      color: white;
+    }
+    .status-miss {
+      background: #A32D2D;
+      color: white;
+    }
+    .footer {
+      border-top: 1px solid #ddd;
+      padding-top: 1rem;
+      font-size: 12px;
+      color: #999;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <h2>Calibrate the solar pressure model</h2>
-    <p>Adjust the four biological parameters. The calculator instantly shows which target leaders you hit.</p>
-    
+    <div class="intro">Adjust the four biological parameters. The calculator instantly shows which target leaders you hit.</div>
+
     <div class="param-group">
-      <div>
-        <label><strong>Adaptation Threshold</strong> (sunspots/yr)</label>
-        <input type="number" id="param1" value="6" step="0.5" min="3" max="12" oninput="calculate()">
-        <small>Range: 3–12</small>
-      </div>
-      <div>
-        <label><strong>Recovery Time</strong> (years)</label>
-        <input type="number" id="param2" value="3.5" step="0.5" min="2" max="6" oninput="calculate()">
-        <small>Range: 2–6</small>
-      </div>
-      <div>
-        <label><strong>Rhythm Sensitivity</strong></label>
-        <input type="number" id="param3" value="0.8" step="0.1" min="0.3" max="1.5" oninput="calculate()">
-        <small>Range: 0.3–1.5</small>
-      </div>
-      <div>
-        <label><strong>Biological Decay Rate</strong></label>
-        <input type="number" id="param4" value="0.22" step="0.05" min="0.15" max="0.40" oninput="calculate()">
-        <small>Range: 0.15–0.40</small>
+      <label class="param-label">Adaptation Threshold (sunspots/yr)</label>
+      <div class="param-input">
+        <input type="range" id="param1" min="3" max="12" value="6" step="0.5">
+        <span class="param-value" id="val1">6.0</span>
       </div>
     </div>
 
-    <div class="score">Score: <span id="score">6 of 6 targets hit</span></div>
+    <div class="param-group">
+      <label class="param-label">Recovery Time (years)</label>
+      <div class="param-input">
+        <input type="range" id="param2" min="2" max="6" value="3.5" step="0.5">
+        <span class="param-value" id="val2">3.5</span>
+      </div>
+    </div>
 
-    <table>
-      <thead>
-        <tr>
-          <th>Leader</th>
-          <th>Year</th>
-          <th>Type</th>
-          <th>Target</th>
-          <th>Calculated</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-      <tbody id="results"></tbody>
-    </table>
+    <div class="param-group">
+      <label class="param-label">Rhythm Sensitivity</label>
+      <div class="param-input">
+        <input type="range" id="param3" min="0.3" max="1.5" value="0.8" step="0.1">
+        <span class="param-value" id="val3">0.8</span>
+      </div>
+    </div>
+
+    <div class="param-group">
+      <label class="param-label">Biological Decay Rate</label>
+      <div class="param-input">
+        <input type="range" id="param4" min="0.15" max="0.40" value="0.22" step="0.05">
+        <span class="param-value" id="val4">0.22</span>
+      </div>
+    </div>
+
+    <div class="score-box">
+      <div class="score-label">SCORE</div>
+      <div class="score-number" id="score">6 of 6</div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-bar" style="width: 100%;"></div>
+      </div>
+    </div>
+
+    <div class="results-grid" id="results-container">
+      <div class="result-card hit">
+        <div class="result-name">Calculating...</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      Adjust sliders to calibrate the model. A target is HIT when your calculated pressure is within ±5 of the target.
+    </div>
   </div>
 
   <script>
-    function calculate() {
-      const param1 = parseFloat(document.getElementById('param1').value);
-      const param2 = parseFloat(document.getElementById('param2').value);
-      const param3 = parseFloat(document.getElementById('param3').value);
-      const param4 = parseFloat(document.getElementById('param4').value);
+    const sunspotData = {
+      1970: 104, 1972: 69, 1975: 16, 1978: 93, 1980: 155, 1983: 66, 1985: 18,
+      1988: 100, 1990: 143, 1993: 54, 1995: 18, 1998: 64, 2000: 120, 2003: 63,
+      2005: 30, 2008: 3, 2010: 17, 2013: 67, 2015: 69, 2018: 7, 2020: 9,
+      2023: 115, 2025: 155
+    };
 
-      // Sample calculation logic - replace with your actual calculator
-      const targets = [
-        { leader: 'Target 1', year: 2020, type: 'Type A', target: 5.2 },
-        { leader: 'Target 2', year: 2021, type: 'Type B', target: 6.8 },
-        { leader: 'Target 3', year: 2022, type: 'Type A', target: 4.1 },
-        { leader: 'Target 4', year: 2023, type: 'Type C', target: 7.5 },
-        { leader: 'Target 5', year: 2024, type: 'Type B', target: 5.9 },
-        { leader: 'Target 6', year: 2025, type: 'Type A', target: 6.3 }
-      ];
+    const targetLeaders = [
+      {name: 'Margaret Thatcher', year: 1980, type: 'AGENTIC', target: 100},
+      {name: 'Ronald Reagan', year: 1980, type: 'AGENTIC', target: 100},
+      {name: 'Vladimir Putin', year: 2000, type: 'AGENTIC', target: 86},
+      {name: 'Nelson Mandela', year: 1995, type: 'COMMUNAL', target: 73},
+      {name: 'Barack Obama', year: 2008, type: 'COMMUNAL', target: 34},
+      {name: 'Pope Francis', year: 2013, type: 'COMMUNAL', target: 25}
+    ];
 
-      const resultsBody = document.getElementById('results');
-      resultsBody.innerHTML = '';
-      let hitCount = 0;
+    const years = Object.keys(sunspotData).map(Number).sort((a,b) => a-b);
 
-      targets.forEach(target => {
-        const calculated = param1 + (param2 * param3) - (target.year - 2020) * param4;
-        const difference = Math.abs(calculated - target.target);
-        const isHit = difference < 0.5;
-        if (isHit) hitCount++;
+    function calculateBioPressure(adaptThresh, recoveryTime, rhythmSens, decayRate) {
+      const pressures = {};
+      let prevCumStress = 0;
+      let prevQuietDuration = 0;
+      let prevTimeSinceQuiet = 0;
 
-        const row = document.createElement('tr');
-        row.innerHTML = `
-          <td>${target.leader}</td>
-          <td>${target.year}</td>
-          <td>${target.type}</td>
-          <td>${target.target.toFixed(1)}</td>
-          <td>${calculated.toFixed(2)}</td>
-          <td class="${isHit ? 'hit' : 'miss'}">${isHit ? '✓ Hit' : '✗ Miss'}</td>
-        `;
-        resultsBody.appendChild(row);
-      });
+      for (let i = 0; i < years.length; i++) {
+        const year = years[i];
+        const sunspot = sunspotData[year];
+        const prevYear = i === 0 ? year : years[i - 1];
+        const prevSunspot = i === 0 ? sunspot : sunspotData[prevYear];
+        const yearDiff = year - prevYear;
 
-      document.getElementById('score').textContent = `${hitCount} of ${targets.length} targets hit`;
+        // Column C: Change Rate
+        const changeRate = i === 0 ? 0 : Math.abs(sunspot - prevSunspot) / yearDiff;
+
+        // Column D: Quiet Duration
+        let quietDuration;
+        if (sunspot < 40) {
+          quietDuration = prevSunspot < 40 ? prevQuietDuration + yearDiff : yearDiff;
+        } else {
+          quietDuration = 0;
+        }
+
+        // Column E: Time Since Quiet
+        let timeSinceQuiet;
+        if (sunspot < 40) {
+          timeSinceQuiet = 0;
+        } else {
+          timeSinceQuiet = prevSunspot < 40 ? yearDiff : prevTimeSinceQuiet + yearDiff;
+        }
+
+        // Column F: Recovery Deficit
+        const recoveryDeficit = Math.max(0, recoveryTime - quietDuration);
+
+        // Column G: Rhythm Factor
+        const rhythmFactor = 1 + ((Math.abs(timeSinceQuiet + quietDuration - 11) / 11) * rhythmSens) * 0.3;
+
+        // Column H: Adaptation Stress
+        const ratio = changeRate / adaptThresh;
+        const adaptStress = ratio > 1 ? Math.pow(ratio - 1, 1.2) * (1 + (recoveryDeficit / recoveryTime) * 0.5) * rhythmFactor : 0;
+
+        // Column I: Cumulative Stress
+        const cumStress = prevCumStress * Math.exp(-decayRate * yearDiff) + adaptStress;
+
+        // Column J: Bio Pressure
+        const bioPressure = Math.min(100, Math.max(5, 10 + (cumStress / 15) * 80));
+
+        pressures[year] = Math.round(bioPressure * 100) / 100;
+        prevCumStress = cumStress;
+        prevQuietDuration = quietDuration;
+        prevTimeSinceQuiet = timeSinceQuiet;
+      }
+
+      return pressures;
     }
 
-    // Run calculation on page load
-    document.addEventListener('DOMContentLoaded', calculate);
+    function updateDisplays() {
+      document.getElementById('val1').textContent = parseFloat(document.getElementById('param1').value).toFixed(1);
+      document.getElementById('val2').textContent = parseFloat(document.getElementById('param2').value).toFixed(1);
+      document.getElementById('val3').textContent = parseFloat(document.getElementById('param3').value).toFixed(1);
+      document.getElementById('val4').textContent = parseFloat(document.getElementById('param4').value).toFixed(2);
+
+      const p1 = parseFloat(document.getElementById('param1').value);
+      const p2 = parseFloat(document.getElementById('param2').value);
+      const p3 = parseFloat(document.getElementById('param3').value);
+      const p4 = parseFloat(document.getElementById('param4').value);
+
+      const pressures = calculateBioPressure(p1, p2, p3, p4);
+
+      let hits = 0;
+      let html = '';
+
+      for (const leader of targetLeaders) {
+        const calculated = pressures[leader.year] || 0;
+        const diff = Math.abs(calculated - leader.target);
+        const isHit = diff <= 5;
+        if (isHit) hits++;
+
+        const cardClass = isHit ? 'result-card hit' : 'result-card miss';
+        const statusClass = isHit ? 'result-status status-hit' : 'result-status status-miss';
+        const statusText = isHit ? '✓ HIT' : '✗ MISS';
+
+        html += `
+          <div class="${cardClass}">
+            <div class="result-name">${leader.name}</div>
+            <div class="result-type">${leader.type}</div>
+            <div class="result-target">Target: ${leader.target}</div>
+            <div class="result-value">${calculated.toFixed(1)}</div>
+            <div class="${statusClass}">${statusText}</div>
+          </div>
+        `;
+      }
+
+      document.getElementById('results-container').innerHTML = html;
+      document.getElementById('score').textContent = `${hits} of 6`;
+      document.getElementById('progress-bar').style.width = `${(hits / 6) * 100}%`;
+    }
+
+    document.getElementById('param1').addEventListener('input', updateDisplays);
+    document.getElementById('param2').addEventListener('input', updateDisplays);
+    document.getElementById('param3').addEventListener('input', updateDisplays);
+    document.getElementById('param4').addEventListener('input', updateDisplays);
+
+    updateDisplays();
   </script>
 </body>
 </html>
